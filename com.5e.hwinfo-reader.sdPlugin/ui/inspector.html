@@ -77,11 +77,32 @@
 
 	<div class="tab" id="styling">
 		<sdpi-item label="Display">
-            <sdpi-select setting="graphType">
+            <sdpi-select setting="graphType" default="Graph">
                 <option value="Graph">Graph</option>
                 <option value="Gauge">Gauge</option>
             </sdpi-select>
         </sdpi-item>
+
+        <div id="graphOptions">
+            <sdpi-item label="Fill">
+                <sdpi-select setting="graphFill" default="Solid">
+                    <option value="Solid">Solid</option>
+                    <option value="Gradient">Gradient</option>
+                    <option value="None">None</option>
+                </sdpi-select>
+            </sdpi-item>
+            <sdpi-item label="Fill Opacity (%)" id="fillOpacity">
+                <sdpi-range setting="graphFillOpacity" min="0" max="100" step="1" default="100" showlabels></sdpi-range>
+            </sdpi-item>
+            <sdpi-item label="Graph History">
+                <sdpi-select setting="graphHistorySeconds" default="72">
+                    <option value="18">18 seconds</option>
+                    <option value="36">36 seconds</option>
+                    <option value="72">72 seconds</option>
+                </sdpi-select>
+            </sdpi-item>
+            <div class="divider"></div>
+        </div>
 
 		<sdpi-item label="Font Name">
             <sdpi-select setting="fontName" default="Franklin Gothic" datasource="populateFontList" placeholder="Select a font">
@@ -217,21 +238,24 @@
             });
         });
 
-		document.querySelector("sdpi-select[setting=\"graphType\"]").addEventListener('valuechange', function (ev) {
-            // If the value is "Gauge", hide the position settings
-			const graphType = ev.target.value;
-			const sensorAlignmentItem = document.querySelector("sdpi-item[label=\"Sensor Position\"]");
-			const titleAlignmentItem = document.querySelector("sdpi-item[label=\"Title Position\"]");
-
-			if (graphType === "Gauge") {
-				sensorAlignmentItem.style.display = "none";
-				titleAlignmentItem.style.display = "none";
-			} else {
-				sensorAlignmentItem.style.display = "block";
-				titleAlignmentItem.style.display = "block";
-			}
-
-        });
+        const display = document.querySelector('[setting="graphType"]');
+        const fill = document.querySelector('[setting="graphFill"]');
+        function updateVisibility() {
+            const type = display.value === "Gauge" ? "Gauge" : "Graph";
+            const graph = type === "Graph";
+            document.getElementById("graphOptions").hidden = !graph;
+            document.getElementById("fillOpacity").style.display = fill.value === "None" ? "none" : "";
+            function show(label, visible) {
+                document.querySelector(`sdpi-item[label="${label}"]`).style.display = visible ? "" : "none";
+            }
+            show("Sensor Position", type !== "Gauge");
+            show("Title Position", type !== "Gauge");
+            show("Graph", type === "Gauge" || (graph && fill.value !== "None"));
+            show("Graph Highlight", graph);
+        }
+        display.addEventListener("valuechange", updateVisibility);
+        fill.addEventListener("valuechange", updateVisibility);
+        updateVisibility();
     </script>
 </body>
 

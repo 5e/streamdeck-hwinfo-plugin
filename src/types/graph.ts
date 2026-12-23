@@ -1,5 +1,7 @@
 import { GraphHistoryEntry, SensorSettings } from "./types";
 
+const historySize = 73;
+
 export class Graph {
   graphHistory: GraphHistoryEntry[] = [];
 
@@ -8,7 +10,7 @@ export class Graph {
     graphMinValue: number,
     graphMaxValue: number
   ) {
-    if (this.graphHistory.length >= 73) {
+    if (this.graphHistory.length >= historySize) {
       this.graphHistory.shift();
     }
 
@@ -25,6 +27,55 @@ export class Graph {
     });
   }
 
+  private renderHistory(settings: SensorSettings): string {
+    // A window of N one-second intervals needs N + 1 samples, including both ends.
+    const requested = Number(settings.graphHistorySeconds);
+    const seconds = requested === 18 || requested === 36 ? requested : historySize - 1;
+    const samples = this.graphHistory.slice(-(seconds + 1));
+    const opacity = boundedNumber(settings.graphFillOpacity, 0, 100, 100) / 100;
+    const gradient = settings.graphFill === "Gradient";
+    const showFill = settings.graphFill !== "None" && opacity > 0;
+    const fill = gradient ? "url(#fade)" : settings.graphColor;
+    let svg = "";
+    if (gradient && showFill) {
+      svg += `<defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${settings.graphColor}"/>
+        <stop offset="1" stop-color="${settings.graphColor}" stop-opacity="0.04"/>
+      </linearGradient></defs>`;
+    }
+
+    // Draw each continuous run separately so missing readings leave gaps.
+    let line = "";
+    let startX = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const y = samples[i].y;
+      if (!Number.isFinite(y)) continue;
+      const x = i * 144 / seconds;
+      if (!line) {
+        startX = x;
+        line = `M ${x} ${y}`;
+      } else {
+        const mid = (i - 0.5) * 144 / seconds;
+        line += ` Q ${mid} ${samples[i - 1].y}, ${x} ${y}`;
+      }
+      if (Number.isFinite(samples[i + 1]?.y)) continue;
+      if (x > startX) {
+        if (showFill) {
+          const area = line + ` L ${x} 144 L ${startX} 144 Z`;
+          const alpha = opacity === 1 ? "" : ` fill-opacity="${opacity}"`;
+          svg += `<path d="${area}" fill="${fill}"${alpha} stroke="none" />`;
+          // Preserve the original under-stroke for opaque solid fills.
+          if (!gradient && opacity === 1) {
+            svg += `<path d="${line}" fill="none" stroke="${settings.graphColor}" stroke-width="2" />`;
+          }
+        }
+        svg += `<path d="${line}" fill="none" stroke="${settings.graphHighlightColor}" stroke-width="3" />`;
+      }
+      line = "";
+    }
+    return svg;
+  }
+
   generateSvg(
 	settings: SensorSettings,
 	sensorValue: string
@@ -37,33 +88,8 @@ export class Graph {
       >
         <rect height="144" width="144" fill="${settings.backgroundColor}"></rect>`;
 
-    // Build smooth path for the graph line
     if (this.graphHistory.length > 1) {
-      let pathD = "";
-      let areaD = "";
-      let highlightD = "";
-      const points = this.graphHistory.map((element, index) => ({
-        x: index * 2,
-        y: element.y,
-      }));
-      // Start path at first point
-      pathD += `M ${points[0].x} ${points[0].y}`;
-      areaD += `M ${points[0].x} ${points[0].y}`;
-      highlightD += `M ${points[0].x} ${points[0].y}`;
-      for (let i = 1; i < points.length; i++) {
-        const prev = points[i - 1];
-        const curr = points[i];
-        const cpx = (prev.x + curr.x) / 2;
-        pathD += ` Q ${cpx} ${prev.y}, ${curr.x} ${curr.y}`;
-        areaD += ` Q ${cpx} ${prev.y}, ${curr.x} ${curr.y}`;
-        // Highlight path now matches the graph line exactly
-        highlightD += ` Q ${cpx} ${prev.y}, ${curr.x} ${curr.y}`;
-      }
-      // Close area path: drop to bottom, go left to start, close
-      areaD += ` L ${points[points.length - 1].x} 144 L ${points[0].x} 144 Z`;
-      svgBuilder += `<path d="${areaD}" fill="${settings.graphColor}" stroke="none" />`;
-      svgBuilder += `<path d="${pathD}" fill="none" stroke="${settings.graphColor}" stroke-width="2" />`;
-      svgBuilder += `<path d="${highlightD}" fill="none" stroke="${settings.graphHighlightColor}" stroke-width="3" />`;
+      svgBuilder += this.renderHistory(settings);
     }
 
 	// If outline width is 0, set the stroke to the same color as fill
@@ -157,6 +183,11 @@ export class Graph {
 		return svgImage;
     }
   }
+}
+
+function boundedNumber(value: string, min: number, max: number, fallback: number) {
+  const number = Number(value);
+  return Number.isFinite(number) ? Math.max(min, Math.min(max, number)) : fallback;
 }
 
 function getYValue(sensorFontSize: string, verticalAlign: string) {

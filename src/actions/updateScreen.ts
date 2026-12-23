@@ -8,7 +8,7 @@ export function updateScreen(
   const settings = buttons[ev.action.id]["settings"];
   const sensorValue = getSensorValue(settings, buttons[ev.action.id]);
 
-  if (settings["graphType"] == "Graph") {
+  if (settings.graphType !== "Gauge") {
     ev.action.setImage(
       buttons[ev.action.id]["graph"].generateSvg(
         settings,

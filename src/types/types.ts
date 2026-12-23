@@ -5,6 +5,9 @@ export type SensorSettings = {
 	title: string;
 	backgroundColor: string;
 	graphColor: string;
+	graphFill: string;
+	graphFillOpacity: string;
+	graphHistorySeconds: string;
 	sensorFontSize: string;
 	titleFontSize: string;
 	fontName: string;
@@ -48,4 +51,4 @@ export type RegistryData = {
 export type GraphHistoryEntry = {
 	y: number;
 	gaugePixels: number;
-};  
+};
