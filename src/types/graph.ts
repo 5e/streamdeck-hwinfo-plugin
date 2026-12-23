@@ -1,8 +1,10 @@
 import { GraphHistoryEntry, SensorSettings } from "./types";
+import { Statistics, renderRows } from "./statistics";
 
 const historySize = 73;
 
 export class Graph {
+  readonly stats = new Statistics();
   graphHistory: GraphHistoryEntry[] = [];
 
   addSensorValue(
@@ -92,6 +94,9 @@ export class Graph {
       svgBuilder += this.renderHistory(settings);
     }
 
+    const rows = renderRows(settings, this.stats, sensorValue);
+    if (rows !== undefined) return `data:image/svg+xml;,${encodeURIComponent(svgBuilder + rows + "</svg>")}`;
+
 	// If outline width is 0, set the stroke to the same color as fill
 	let titleStrokeColor = settings.titleOutlineWidth == "0" ? settings.titleColor : settings.titleOutlineColor;
 	let sensorStrokeColor = settings.sensorOutlineWidth == "0" ? settings.sensorColor : settings.sensorOutlineColor;
@@ -138,16 +143,22 @@ export class Graph {
 		>
       	<rect height="144" width="144" fill="${settings.backgroundColor}"></rect>`;
 
-    if (this.graphHistory.length > 0) {
-		//unfortunately dash offset is rendered from right to left, very band-aid fix
-		let dashOffset =
-		-273 + this.graphHistory[this.graphHistory.length - 1].gaugePixels;
-
-		svgBuilder += `<path id="arc1" fill="none" stroke="#626464" stroke-width="20" d="M 117.96266658713867 112.56725658119235 A 60 60 0 1 0 26.037333412861322 112.56725658119235"></path>
-			<path id="arc1" fill="none" stroke="${settings.graphColor}" stroke-dashoffset="${dashOffset}" stroke-dasharray="${
-				this.graphHistory[this.graphHistory.length - 1].gaugePixels
-			} 1000" stroke-width="20" d="M 117.96266658713867 112.56725658119235 A 60 60 0 1 0 26.037333412861322 112.56725658119235"></path>
-			`;
+    const rows = renderRows(settings, this.stats, sensorValue);
+    if (this.graphHistory.length > 0 || rows !== undefined || settings.gaugePeak === "on") {
+        const latest = this.graphHistory.at(-1)?.gaugePixels ?? 0;
+        const arc = "M 117.96266658713867 112.56725658119235 A 60 60 0 1 0 26.037333412861322 112.56725658119235";
+        function segment(value: number, color: string) {
+          const pixels = Number.isFinite(value) ? Math.max(0, Math.min(272, value)) : 0;
+          return `<path fill="none" stroke="${color}" stroke-dashoffset="${pixels - 273}" stroke-dasharray="${pixels} 1000" stroke-width="20" d="${arc}"/>`;
+        }
+        svgBuilder += `<path fill="none" stroke="#626464" stroke-width="20" d="${arc}"/>`;
+        const min = parseFloat(settings.graphMinValue);
+        const range = parseFloat(settings.graphMaxValue) - min;
+        if (settings.gaugePeak === "on" && this.stats.count && range > 0) {
+          svgBuilder += segment(272 * (this.stats.max - min) / range, settings.gaugePeakColor);
+        }
+        svgBuilder += segment(latest, settings.graphColor);
+        if (rows !== undefined) return `data:image/svg+xml;,${encodeURIComponent(svgBuilder + rows + "</svg>")}`;
 
 		// If outline width is 0, set the stroke to the same color as fill
 		let titleStrokeColor = settings.titleOutlineWidth == "0" ? settings.titleColor : settings.titleOutlineColor;

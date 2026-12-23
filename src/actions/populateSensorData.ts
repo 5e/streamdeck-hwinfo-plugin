@@ -1,7 +1,6 @@
-import streamDeck, { WillAppearEvent } from "@elgato/streamdeck";
-import { Buttons, RegistryData, SensorSettings } from "../types/types";
+import { Buttons, RegistryData } from "../types/types";
 
-export async function populateSensorData(
+export function populateSensorData(
   buttons: Buttons,
   registryData: RegistryData
 ) {
@@ -19,7 +18,7 @@ export async function populateSensorData(
     let found = false;
 
     for (const element of registryData.items) {
-      if (element["value"] !== registryName) continue;
+      if (!element.name.startsWith("Label") || element.value !== registryName) continue;
 
       const sensorName = element["name"];
       const index = sensorName.match(/\d+$/)?.[0];
@@ -40,12 +39,17 @@ export async function populateSensorData(
       const formattedSensorValue = `${formattedRawSensorValue}${sensorValueUnit}`.replace("�", "°");
 
       const booleanRawSensorValue = convertLocalisedStringToBool(rawSensorValue);
-      const normalizedRawSensorValue = booleanRawSensorValue === false ? "0" : booleanRawSensorValue === true ? "100" : rawSensorValue;
+      const numeric = rawSensorValue.trim() ? Number(rawSensorValue.replace(",", ".")) : NaN;
+      const reading = booleanRawSensorValue === null ? numeric : booleanRawSensorValue ? 100 : 0;
+      const graph = buttons[buttonId].graph;
+      if (Number.isFinite(numeric)) {
+        graph.stats.record(numeric, sensorValueUnit.replace("�", "°"));
+      }
 
       buttons[buttonId]["lastSensorValue"] = formattedSensorValue;
       buttons[buttonId]["rawSensorValue"] = formattedRawSensorValue;
-      buttons[buttonId]["graph"].addSensorValue(
-        parseFloat(normalizedRawSensorValue),
+      graph.addSensorValue(
+        reading,
         graphMinValue,
         graphMaxValue
       );
@@ -56,6 +60,7 @@ export async function populateSensorData(
 
     if (!found) {
       buttons[buttonId]["lastSensorValue"] = undefined;
+      buttons[buttonId]["rawSensorValue"] = undefined;
     }
   }
 }

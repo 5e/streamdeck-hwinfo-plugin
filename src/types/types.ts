@@ -15,6 +15,22 @@ export type SensorSettings = {
 	graphMinValue: string;
 	graphMaxValue: string;
 	graphType: string;
+	statRow1: string;
+	statRow2: string;
+	statRow3: string;
+	statRow4: string;
+	statLabels: string;
+	minColor: string;
+	maxColor: string;
+	avgColor: string;
+	minFontSize: string;
+	maxFontSize: string;
+	avgFontSize: string;
+	minFont: string;
+	maxFont: string;
+	avgFont: string;
+	gaugePeak: string;
+	gaugePeakColor: string;
 	customSuffix: string;
 	numberOfDecimalPlaces: string;
 	titleColor: string;
@@ -29,6 +45,7 @@ export type SensorSettings = {
 };
 
 export type Button = {
+	pressedAt?: number;
 	graph: Graph;
 	lastSensorValue: string | undefined;
 	rawSensorValue: string | undefined;

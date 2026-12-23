@@ -3,7 +3,7 @@ import streamDeck, {
   WillDisappearEvent,
   WillAppearEvent,
 } from "@elgato/streamdeck";
-import { SensorSettings, Buttons, RegistryData } from "../types/types";
+import { SensorSettings, Button, Buttons, RegistryData } from "../types/types";
 import { Graph } from "../types/graph";
 import { populateRegistryData } from "./populateRegistryData";
 import { updateScreen } from "./updateScreen";
@@ -57,11 +57,23 @@ export async function onPopulateFontList() {
 	});
 }
 
+function applySettings(button: Button, settings: SensorSettings) {
+  const next = mapSettings(settings);
+  if (button.settings.registryName !== next.registryName) {
+    button.graph = new Graph();
+    button.lastSensorValue = undefined;
+    button.rawSensorValue = undefined;
+    button.pressedAt = undefined;
+  }
+  button.settings = next;
+}
+
 export function handleDidReceiveSettings(
   ev: DidReceiveSettingsEvent<SensorSettings>,
   buttons: Buttons
 ) {
-  buttons[ev.action.id]["settings"] = mapSettings(ev.payload.settings);
+  const button = buttons[ev.action.id];
+  if (button) applySettings(button, ev.payload.settings);
 }
 
 export async function handleWillAppear(
@@ -86,7 +98,7 @@ export async function handleWillAppear(
       settings: mapSettings(ev.payload.settings),
     };
   } else {
-    buttons[ev.action.id]["settings"] = mapSettings(ev.payload.settings);
+    applySettings(buttons[ev.action.id], ev.payload.settings);
     if (buttons[ev.action.id]["graphInterval"] == undefined) {
       buttons[ev.action.id]["graphInterval"] = setInterval(async () => {
         updateScreen(ev, buttons);
@@ -113,6 +125,22 @@ export function mapSettings(settings: SensorSettings) {
     graphMinValue: defaultIfEmpty(settings.graphMinValue, "0"),
     graphMaxValue: defaultIfEmpty(settings.graphMaxValue, "100"),
     graphType: defaultIfEmpty(settings.graphType, "Graph"),
+    statRow1: defaultIfEmpty(settings.statRow1, "current"),
+    statRow2: defaultIfEmpty(settings.statRow2, "off"),
+    statRow3: defaultIfEmpty(settings.statRow3, "off"),
+    statRow4: defaultIfEmpty(settings.statRow4, "off"),
+    statLabels: defaultIfEmpty(settings.statLabels, "on"),
+    minColor: defaultIfEmpty(settings.minColor, "#70CFFF"),
+    maxColor: defaultIfEmpty(settings.maxColor, "#FF9966"),
+    avgColor: defaultIfEmpty(settings.avgColor, "#8FE5B5"),
+    minFontSize: defaultIfEmpty(settings.minFontSize, "24"),
+    maxFontSize: defaultIfEmpty(settings.maxFontSize, "24"),
+    avgFontSize: defaultIfEmpty(settings.avgFontSize, "24"),
+    minFont: defaultIfEmpty(settings.minFont, ""),
+    maxFont: defaultIfEmpty(settings.maxFont, ""),
+    avgFont: defaultIfEmpty(settings.avgFont, ""),
+    gaugePeak: defaultIfEmpty(settings.gaugePeak, "off"),
+    gaugePeakColor: defaultIfEmpty(settings.gaugePeakColor, "#FF9966"),
     customSuffix: defaultIfEmpty(settings.customSuffix, ""),
     numberOfDecimalPlaces: defaultIfEmpty(settings.numberOfDecimalPlaces, "0"),
     titleColor: defaultIfEmpty(settings.titleColor, "#808080"),
