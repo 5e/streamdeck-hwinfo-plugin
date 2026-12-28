@@ -2,7 +2,7 @@ import streamDeck from "@elgato/streamdeck";
 import type { Buttons, RegistryData } from "../types/types";
 
 const day = 24 * 60 * 60 * 1000;
-type Selection = { name: string; lastSeen: number };
+type Selection = { name: string; additional?: string[]; lastSeen: number };
 type Settings = { sensorSelections?: Record<string, Selection> };
 
 export class SensorSelections {
@@ -47,20 +47,25 @@ export class SensorSelections {
   }
 
   private record(id: string, now: number) {
-    const name = this.buttons[id]?.settings.registryName;
+    const names = [...new Set(this.buttons[id]?.sensors.map(s => s.settings.registryName).filter(Boolean))];
+    const [name, ...additional] = names;
     const previous = this.selections.get(id);
     if (!name) {
       if (!this.selections.delete(id)) return false;
     } else {
-      if (previous?.name === name && now - previous.lastSeen < day) return false;
-      this.selections.set(id, { name, lastSeen: now });
+      if (previous?.name === name && JSON.stringify(previous.additional ?? []) === JSON.stringify(additional) && now - previous.lastSeen < day) return false;
+      this.selections.set(id, { name, additional, lastSeen: now });
     }
     this.dirty = true;
     return true;
   }
 
   private sync() {
-    const names = new Set(Array.from(this.selections.values(), entry => entry.name));
+    const names = new Set<string>();
+    for (const { name, additional } of this.selections.values()) {
+      names.add(name);
+      for (const other of additional ?? []) names.add(other);
+    };
     for (const name of this.data.selectedNames) {
       if (!names.has(name)) {
         for (const snapshot of this.data.history) snapshot.delete(name);

@@ -1,6 +1,7 @@
 import { Graph } from "./graph";
 
 export type SensorSettings = {
+	additionalSensors?: Record<string, SensorSettings>;
 	registryName: string;
 	title: string;
 	backgroundColor: string;
@@ -44,13 +45,19 @@ export type SensorSettings = {
 	titleOutlineWidth: string;
 };
 
-export type Button = {
-	pressedAt?: number;
+export type SensorState = {
+	id: string;
 	graph: Graph;
 	lastSensorValue: string | undefined;
 	rawSensorValue: string | undefined;
-	graphInterval: NodeJS.Timeout | undefined;
 	settings: SensorSettings;
+};
+
+export type Button = {
+	pressedAt?: number;
+	graphInterval?: NodeJS.Timeout;
+	sensors: SensorState[];
+	activeIndex: number;
 };
 
 export type Buttons = { [key: string]: Button };

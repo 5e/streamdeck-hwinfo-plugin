@@ -36,10 +36,34 @@
 		.divider {
 			height: 1px; background-color: #565656; margin: 10px 0;
 		}
+        .cycle { display: flex; gap: 5px; margin-bottom: 6px; }
+        .cycle sdpi-select { flex: 1; min-width: 0; }
+        .cycle sdpi-button { flex: none; }
+        .cycle svg {
+            display: block; width: 16px; height: 16px; pointer-events: none;
+            fill: none; stroke: currentColor; stroke-width: 2;
+            stroke-linecap: round; stroke-linejoin: round;
+        }
+        #removeSensor svg { color: #ff6666; }
+        .hint { margin: 0 0 10px; color: #aaa; font: 12px sans-serif; }
     </style>
 </head>
 
 <body>
+    <div class="cycle">
+        <sdpi-select id="profile" aria-label="Sensor to edit"></sdpi-select>
+        <sdpi-button id="addSensor" title="Add sensor">
+            <svg viewBox="0 0 24 24" role="img" aria-label="Add sensor">
+                <path d="M12 4v16M4 12h16"/>
+            </svg>
+        </sdpi-button>
+        <sdpi-button id="removeSensor" title="Remove sensor" disabled>
+            <svg viewBox="0 0 24 24" role="img" aria-label="Remove sensor">
+                <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>
+            </svg>
+        </sdpi-button>
+    </div>
+    <p class="hint">Tap the key to cycle through configured sensors in order.</p>
     <div class="tab-buttons">
         <div class="tab-button active" data-tab="general">General</div>
 		<div class="tab-button" data-tab="styling">Styling</div>
@@ -49,25 +73,25 @@
 
     <div class="tab active" id="general">
         <sdpi-item label="Sensor">
-            <sdpi-select setting="registryName" datasource="populateSensorList" placeholder="Select a sensor" show-refresh="true">
+            <sdpi-select data-setting="registryName" datasource="populateSensorList" placeholder="Select a sensor" show-refresh="true">
             </sdpi-select>
             <a target="_blank" href="https://github.com/5e/streamdeck-hwinfo-plugin?tab=readme-ov-file#instructions-for-hwinfo">(Help)</a>
         </sdpi-item>
 
         <sdpi-item label="Graph Min/Max">
             <div style="display: flex">
-                <sdpi-textfield setting="graphMinValue" placeholder="0" style="width: 50px;"></sdpi-textfield>
-                <sdpi-textfield setting="graphMaxValue" placeholder="100" style="width: 50px; margin-left: 10px;"></sdpi-textfield>
+                <sdpi-textfield data-setting="graphMinValue" placeholder="0" style="width: 50px;"></sdpi-textfield>
+                <sdpi-textfield data-setting="graphMaxValue" placeholder="100" style="width: 50px; margin-left: 10px;"></sdpi-textfield>
             </div>
         </sdpi-item>
 		
         <sdpi-item label="Custom Suffix">
-            <sdpi-textfield setting="customSuffix"></sdpi-textfield>
+            <sdpi-textfield data-setting="customSuffix"></sdpi-textfield>
         </sdpi-item>
 
 		<sdpi-item label="Number of Decimal Places">
 			<sdpi-range
-				setting="numberOfDecimalPlaces"
+				data-setting="numberOfDecimalPlaces"
 				min="0"
 				max="10"
 				default="0"
@@ -79,7 +103,7 @@
 
 	<div class="tab" id="styling">
 		<sdpi-item label="Display">
-            <sdpi-select setting="graphType" default="Graph">
+            <sdpi-select data-setting="graphType" default="Graph">
                 <option value="Graph">Graph</option>
                 <option value="Gauge">Gauge</option>
             </sdpi-select>
@@ -87,17 +111,17 @@
 
         <div id="graphOptions">
             <sdpi-item label="Fill">
-                <sdpi-select setting="graphFill" default="Solid">
+                <sdpi-select data-setting="graphFill" default="Solid">
                     <option value="Solid">Solid</option>
                     <option value="Gradient">Gradient</option>
                     <option value="None">None</option>
                 </sdpi-select>
             </sdpi-item>
             <sdpi-item label="Fill Opacity (%)" id="fillOpacity">
-                <sdpi-range setting="graphFillOpacity" min="0" max="100" step="1" default="100" showlabels></sdpi-range>
+                <sdpi-range data-setting="graphFillOpacity" min="0" max="100" step="1" default="100" showlabels></sdpi-range>
             </sdpi-item>
             <sdpi-item label="Graph History">
-                <sdpi-select setting="graphHistorySeconds" default="72">
+                <sdpi-select data-setting="graphHistorySeconds" default="72">
                     <option value="18">18 seconds</option>
                     <option value="36">36 seconds</option>
                     <option value="72">72 seconds</option>
@@ -107,13 +131,13 @@
         </div>
 
 		<sdpi-item label="Font Name">
-            <sdpi-select setting="fontName" default="Franklin Gothic" datasource="populateFontList" placeholder="Select a font">
+            <sdpi-select data-setting="fontName" default="Franklin Gothic" datasource="populateFontList" placeholder="Select a font">
             </sdpi-select>
         </sdpi-item>
 
 		<sdpi-item label="Font Weight">
 			<sdpi-range
-				setting="fontWeight"
+				data-setting="fontWeight"
 				min="100"
 				max="900"
 				step="100"
@@ -125,12 +149,12 @@
 		<div class="divider"></div>
 
         <sdpi-item label="Title">
-            <sdpi-textfield setting="title" value="Hello"></sdpi-textfield>
+            <sdpi-textfield data-setting="title" placeholder="Optional title"></sdpi-textfield>
         </sdpi-item>
 
 		<sdpi-item label="Title Font Size">
 			<sdpi-range
-				setting="titleFontSize"
+				data-setting="titleFontSize"
 				min="20"
 				max="100"
 				default="26"
@@ -141,7 +165,7 @@
 
 		<sdpi-item label="Title Position">
 			<sdpi-range
-				setting="titleAlignment"
+				data-setting="titleAlignment"
 				min="0"
 				max="144"
 				default="26"
@@ -152,7 +176,7 @@
 
 		<sdpi-item label="Title Outline Width">
 			<sdpi-range
-				setting="titleOutlineWidth"
+				data-setting="titleOutlineWidth"
 				min="0"
 				max="10"
 				default="0"
@@ -165,7 +189,7 @@
 
 		<sdpi-item label="Sensor Font Size">
 			<sdpi-range
-				setting="sensorFontSize"
+				data-setting="sensorFontSize"
 				min="20"
 				max="100"
 				default="38"
@@ -176,7 +200,7 @@
 
 		<sdpi-item label="Sensor Position">
 			<sdpi-range
-				setting="sensorAlignment"
+				data-setting="sensorAlignment"
 				min="0"
 				max="144"
 				default="135"
@@ -187,7 +211,7 @@
 
 		<sdpi-item label="Sensor Outline Width">
 			<sdpi-range
-				setting="sensorOutlineWidth"
+				data-setting="sensorOutlineWidth"
 				min="0"
 				max="10"
 				default="0"
@@ -199,31 +223,31 @@
 
     <div class="tab" id="appearance">
         <sdpi-item label="Background">
-            <sdpi-color setting="backgroundColor" default="#000000"></sdpi-color>
+            <sdpi-color data-setting="backgroundColor" default="#000000"></sdpi-color>
         </sdpi-item>
 
         <sdpi-item label="Graph">
-            <sdpi-color setting="graphColor" default="#103B00"></sdpi-color>
+            <sdpi-color data-setting="graphColor" default="#103B00"></sdpi-color>
         </sdpi-item>
 
         <sdpi-item label="Graph Highlight">
-            <sdpi-color setting="graphHighlightColor" default="#1a6200"></sdpi-color>
+            <sdpi-color data-setting="graphHighlightColor" default="#1a6200"></sdpi-color>
         </sdpi-item>	
 
 		<sdpi-item label="Title">
-            <sdpi-color setting="titleColor" default="#808080"></sdpi-color>
+            <sdpi-color data-setting="titleColor" default="#808080"></sdpi-color>
         </sdpi-item>
 
 		<sdpi-item label="Title Outline">
-            <sdpi-color setting="titleOutlineColor" default="#808080"></sdpi-color>
+            <sdpi-color data-setting="titleOutlineColor" default="#808080"></sdpi-color>
         </sdpi-item>
 
 		<sdpi-item label="Sensor">
-            <sdpi-color setting="sensorColor" default="#FFFFFF"></sdpi-color>
+            <sdpi-color data-setting="sensorColor" default="#FFFFFF"></sdpi-color>
         </sdpi-item>
 
 		<sdpi-item label="Sensor Outline">
-            <sdpi-color setting="sensorOutlineColor" default="#FFFFFF"></sdpi-color>
+            <sdpi-color data-setting="sensorOutlineColor" default="#FFFFFF"></sdpi-color>
         </sdpi-item>
     </div>
 
@@ -232,7 +256,7 @@
             <span>Hold the key for one second and release to reset statistics.</span>
         </sdpi-item>
         <sdpi-item label="Row 1">
-            <sdpi-select setting="statRow1" default="current">
+            <sdpi-select data-setting="statRow1" default="current">
                 <option value="off">Off</option>
                 <option value="current">Current</option>
                 <option value="min">Minimum</option>
@@ -241,7 +265,7 @@
             </sdpi-select>
         </sdpi-item>
         <sdpi-item label="Row 2">
-            <sdpi-select setting="statRow2" default="off">
+            <sdpi-select data-setting="statRow2" default="off">
                 <option value="off">Off</option>
                 <option value="current">Current</option>
                 <option value="min">Minimum</option>
@@ -250,7 +274,7 @@
             </sdpi-select>
         </sdpi-item>
         <sdpi-item label="Row 3">
-            <sdpi-select setting="statRow3" default="off">
+            <sdpi-select data-setting="statRow3" default="off">
                 <option value="off">Off</option>
                 <option value="current">Current</option>
                 <option value="min">Minimum</option>
@@ -259,7 +283,7 @@
             </sdpi-select>
         </sdpi-item>
         <sdpi-item label="Row 4">
-            <sdpi-select setting="statRow4" default="off">
+            <sdpi-select data-setting="statRow4" default="off">
                 <option value="off">Off</option>
                 <option value="current">Current</option>
                 <option value="min">Minimum</option>
@@ -268,56 +292,56 @@
             </sdpi-select>
         </sdpi-item>
         <sdpi-item label="Stat Labels" id="statLabels">
-            <sdpi-select setting="statLabels" default="on">
+            <sdpi-select data-setting="statLabels" default="on">
                 <option value="on">Show MIN, MAX, AVG</option>
                 <option value="off">Hide labels</option>
             </sdpi-select>
         </sdpi-item>
         <div id="peakOptions" hidden>
             <sdpi-item label="Gauge Peak">
-                <sdpi-select setting="gaugePeak" default="off">
+                <sdpi-select data-setting="gaugePeak" default="off">
                     <option value="off">Off</option>
                     <option value="on">Show maximum</option>
                 </sdpi-select>
             </sdpi-item>
             <sdpi-item label="Peak Color" id="peakColor">
-                <sdpi-color setting="gaugePeakColor" default="#FF9966"></sdpi-color>
+                <sdpi-color data-setting="gaugePeakColor" default="#FF9966"></sdpi-color>
             </sdpi-item>
         </div>
         <div id="minStyle" hidden>
             <div class="divider"></div>
             <sdpi-item label="Minimum">
-                <sdpi-color setting="minColor" default="#70CFFF"></sdpi-color>
+                <sdpi-color data-setting="minColor" default="#70CFFF"></sdpi-color>
             </sdpi-item>
             <sdpi-item label="Font Size">
-                <sdpi-range setting="minFontSize" min="12" max="60" step="1" default="24" showlabels></sdpi-range>
+                <sdpi-range data-setting="minFontSize" min="12" max="60" step="1" default="24" showlabels></sdpi-range>
             </sdpi-item>
             <sdpi-item label="Font Family">
-                <sdpi-textfield setting="minFont" placeholder="Use main font"></sdpi-textfield>
+                <sdpi-textfield data-setting="minFont" placeholder="Use main font"></sdpi-textfield>
             </sdpi-item>
         </div>
         <div id="maxStyle" hidden>
             <div class="divider"></div>
             <sdpi-item label="Maximum">
-                <sdpi-color setting="maxColor" default="#FF9966"></sdpi-color>
+                <sdpi-color data-setting="maxColor" default="#FF9966"></sdpi-color>
             </sdpi-item>
             <sdpi-item label="Font Size">
-                <sdpi-range setting="maxFontSize" min="12" max="60" step="1" default="24" showlabels></sdpi-range>
+                <sdpi-range data-setting="maxFontSize" min="12" max="60" step="1" default="24" showlabels></sdpi-range>
             </sdpi-item>
             <sdpi-item label="Font Family">
-                <sdpi-textfield setting="maxFont" placeholder="Use main font"></sdpi-textfield>
+                <sdpi-textfield data-setting="maxFont" placeholder="Use main font"></sdpi-textfield>
             </sdpi-item>
         </div>
         <div id="avgStyle" hidden>
             <div class="divider"></div>
             <sdpi-item label="Average">
-                <sdpi-color setting="avgColor" default="#8FE5B5"></sdpi-color>
+                <sdpi-color data-setting="avgColor" default="#8FE5B5"></sdpi-color>
             </sdpi-item>
             <sdpi-item label="Font Size">
-                <sdpi-range setting="avgFontSize" min="12" max="60" step="1" default="24" showlabels></sdpi-range>
+                <sdpi-range data-setting="avgFontSize" min="12" max="60" step="1" default="24" showlabels></sdpi-range>
             </sdpi-item>
             <sdpi-item label="Font Family">
-                <sdpi-textfield setting="avgFont" placeholder="Use main font"></sdpi-textfield>
+                <sdpi-textfield data-setting="avgFont" placeholder="Use main font"></sdpi-textfield>
             </sdpi-item>
         </div>
     </div>
@@ -335,10 +359,10 @@
             });
         });
 
-        const display = document.querySelector('[setting="graphType"]');
-        const fill = document.querySelector('[setting="graphFill"]');
-        const rows = Array.from(document.querySelectorAll('[setting^="statRow"]'));
-        const peak = document.querySelector('[setting="gaugePeak"]');
+        const display = document.querySelector('[data-setting="graphType"]');
+        const fill = document.querySelector('[data-setting="graphFill"]');
+        const rows = Array.from(document.querySelectorAll('[data-setting^="statRow"]'));
+        const peak = document.querySelector('[data-setting="gaugePeak"]');
         function updateVisibility() {
             const type = display.value === "Gauge" ? "Gauge" : "Graph";
             const graph = type === "Graph";
@@ -365,6 +389,7 @@
         for (const field of [...rows, peak]) field.addEventListener("valuechange", updateVisibility);
         updateVisibility();
     </script>
+    <script src="sensorEditor.js"></script>
 </body>
 
 </html>

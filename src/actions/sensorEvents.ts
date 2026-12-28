@@ -1,9 +1,8 @@
 import streamDeck, {
   DidReceiveSettingsEvent,
-  WillDisappearEvent,
   WillAppearEvent,
 } from "@elgato/streamdeck";
-import { SensorSettings, Button, Buttons, RegistryData } from "../types/types";
+import { SensorSettings, SensorState, Button, Buttons, RegistryData } from "../types/types";
 import { Graph } from "../types/graph";
 import { applySnapshot } from "./populateSensorData";
 import { updateScreen } from "./updateScreen";
@@ -57,54 +56,58 @@ export async function onPopulateFontList() {
 	});
 }
 
-function applySettings(button: Button, settings: SensorSettings) {
-  const next = mapSettings(settings);
-  if (button.settings.registryName !== next.registryName) {
-    button.graph = new Graph();
-    button.lastSensorValue = undefined;
-    button.rawSensorValue = undefined;
-    button.pressedAt = undefined;
+function applySettings(button: Button, settings: SensorSettings, history: RegistryData["history"]) {
+  const active = button.sensors[button.activeIndex]?.id;
+  const previous = new Map(button.sensors.map(sensor => [sensor.id, sensor]));
+  const profiles = { primary: settings, ...settings.additionalSensors };
+  const sensors: SensorState[] = [];
+  for (const [id, profile] of Object.entries(profiles)) {
+    const next = mapSettings(profile);
+    if (!next.registryName) continue;
+    const existing = previous.get(id);
+    if (existing && existing.settings.registryName !== next.registryName && id === active) {
+      button.pressedAt = undefined;
+    }
+    if (existing && existing.settings.registryName === next.registryName) {
+      existing.settings = next;
+      sensors.push(existing);
+      continue;
+    }
+    const sensor: SensorState = {
+      id, settings: next, graph: new Graph(), lastSensorValue: undefined, rawSensorValue: undefined,
+    };
+    // First appearance can use cached readings. Reassigning a slot starts fresh.
+    if (!existing) {
+      for (const snapshot of history) applySnapshot(sensor, snapshot);
+    }
+    sensors.push(sensor);
   }
-  button.settings = next;
+  if (!sensors.length) {
+    sensors.push({ id: "primary", settings: mapSettings(settings), graph: new Graph(),
+      lastSensorValue: undefined, rawSensorValue: undefined });
+  }
+  button.sensors = sensors;
+  button.activeIndex = Math.max(0, sensors.findIndex(sensor => sensor.id === active));
 }
 
 export function handleDidReceiveSettings(
   ev: DidReceiveSettingsEvent<SensorSettings>,
-  buttons: Buttons
+  buttons: Buttons,
+  data: RegistryData
 ) {
   const button = buttons[ev.action.id];
-  if (button) applySettings(button, ev.payload.settings);
+  if (button) applySettings(button, ev.payload.settings, data.history);
 }
 
-export async function handleWillAppear(
+export function handleWillAppear(
   ev: WillAppearEvent<SensorSettings>,
   buttons: Buttons,
   registryData: RegistryData
 ) {
-  if (!buttons[ev.action.id]) {
-    buttons[ev.action.id] = {
-      graph: new Graph(),
-      lastSensorValue: undefined,
-      rawSensorValue: undefined,
-      graphInterval: setInterval(() => {
-        updateScreen(ev, buttons);
-      }, 1000),
-      settings: mapSettings(ev.payload.settings),
-    };
-    // Existing buttons keep sampling while hidden. Replay only on first appearance.
-    for (const snapshot of registryData.history) {
-      applySnapshot(buttons[ev.action.id], snapshot);
-    }
-  } else {
-    applySettings(buttons[ev.action.id], ev.payload.settings);
-    if (buttons[ev.action.id]["graphInterval"] == undefined) {
-      buttons[ev.action.id]["graphInterval"] = setInterval(async () => {
-        updateScreen(ev, buttons);
-      }, 1000);
-    }
-  }
-
-  updateScreen(ev, buttons);
+  const button = buttons[ev.action.id] ??= { sensors: [], activeIndex: 0 };
+  applySettings(button, ev.payload.settings, registryData.history);
+  button.graphInterval ??= setInterval(() => updateScreen(ev, buttons), 1000);
+  return updateScreen(ev, buttons);
 }
 
 export function mapSettings(settings: SensorSettings) {

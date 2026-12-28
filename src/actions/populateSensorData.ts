@@ -1,5 +1,5 @@
 import { historySize } from "../types/graph";
-import type { Button, Buttons, RegistryData, SensorSnapshot } from "../types/types";
+import type { SensorState, Buttons, RegistryData, SensorSnapshot } from "../types/types";
 
 export function populateSensorData(buttons: Buttons, registryData: RegistryData) {
   // Keep the full registry list for the inspector, but index only selected readings.
@@ -26,15 +26,17 @@ export function populateSensorData(buttons: Buttons, registryData: RegistryData)
 
   registryData.history.push(snapshot);
   if (registryData.history.length > historySize) registryData.history.shift();
-  for (const button of Object.values(buttons)) applySnapshot(button, snapshot);
+  for (const button of Object.values(buttons)) {
+    for (const sensor of button.sensors) applySnapshot(sensor, snapshot);
+  }
 }
 
-export function applySnapshot(button: Button, snapshot: SensorSnapshot) {
-  const { settings, graph } = button;
+export function applySnapshot(sensor: SensorState, snapshot: SensorSnapshot) {
+  const { settings, graph } = sensor;
   const sample = snapshot.get(settings.registryName);
   if (!settings.registryName || !sample) {
-    button.lastSensorValue = undefined;
-    button.rawSensorValue = undefined;
+    sensor.lastSensorValue = undefined;
+    sensor.rawSensorValue = undefined;
     return;
   }
 
@@ -54,8 +56,8 @@ export function applySnapshot(button: Button, snapshot: SensorSnapshot) {
     graph.stats.record(numeric, sensorValueUnit.replace("�", "°"));
   }
 
-  button["lastSensorValue"] = formattedSensorValue;
-  button["rawSensorValue"] = formattedRawSensorValue;
+  sensor.lastSensorValue = formattedSensorValue;
+  sensor.rawSensorValue = formattedRawSensorValue;
   graph.addSensorValue(reading, graphMinValue, graphMaxValue);
 }
 

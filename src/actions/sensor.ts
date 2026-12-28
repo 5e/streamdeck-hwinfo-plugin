@@ -1,10 +1,8 @@
 import {
 	action,
-	streamDeck,
 	DidReceiveSettingsEvent,
 	KeyDownEvent,
 	KeyUpEvent,
-	PropertyInspectorDidAppearEvent,
 	SendToPluginEvent,
 	SingletonAction,
 	WillAppearEvent,
@@ -14,6 +12,7 @@ import {
   import { onPopulateSensorList, handleDidReceiveSettings, handleWillAppear, onPopulateFontList } from "./sensorEvents";
   import { SensorSettings, Buttons, RegistryData } from "../types/types";
   import { SensorSelections } from "./sensorSelections";
+  import { updateScreen } from "./updateScreen";
   import { selectedRows } from "../types/statistics";
 
   @action({ UUID: "com.5e.hwinfo-reader.sensor" })
@@ -31,7 +30,14 @@ import {
 		const payload = ev.payload as { [key: string]: any };
 		const event = payload?.event ?? 'defaultEvent';
 
-		if (event === "populateSensorList") {
+		if (event === "previewSensor") {
+			const button = this.buttons[ev.action.id];
+			const index = button?.sensors.findIndex(sensor => sensor.id === payload.id);
+			if (button && index >= 0) {
+				button.activeIndex = index;
+				await updateScreen(ev, this.buttons);
+			}
+		} else if (event === "populateSensorList") {
 			await onPopulateSensorList(this.registryData);
 		} else if (event === "populateFontList") {
 			// Handle populateFontList event if needed
@@ -46,13 +52,19 @@ import {
 
 	override onKeyUp(ev: KeyUpEvent<SensorSettings>) {
 		const button = this.buttons[ev.action.id];
-		if (!button?.pressedAt) return;
+		if (button?.pressedAt === undefined) return;
 		const held = Date.now() - button.pressedAt;
 		button.pressedAt = undefined;
-		const statsActive = selectedRows(button.settings).some(row => row !== "current");
-		const peakActive = button.settings.graphType === "Gauge" && button.settings.gaugePeak === "on";
-		if (held >= 1000 && (statsActive || peakActive)) {
-			button.graph.stats.reset();
+		if (held < 1000) {
+			if (button.sensors.length < 2) return;
+			button.activeIndex = (button.activeIndex + 1) % button.sensors.length;
+			return updateScreen(ev, this.buttons);
+		}
+		const sensor = button.sensors[button.activeIndex];
+		const statsActive = selectedRows(sensor.settings).some(row => row !== "current");
+		const peakActive = sensor.settings.graphType === "Gauge" && sensor.settings.gaugePeak === "on";
+		if (statsActive || peakActive) {
+			sensor.graph.stats.reset();
 			return ev.action.showOk();
 		}
 	}
@@ -69,12 +81,13 @@ import {
 	override onDidReceiveSettings(
 	  ev: DidReceiveSettingsEvent<SensorSettings>
 	): void | Promise<void> {
-	  handleDidReceiveSettings(ev, this.buttons);
+	  handleDidReceiveSettings(ev, this.buttons, this.registryData);
 	  this.selections.changed(ev.action.id);
 	}
   
 	override async onWillAppear(ev: WillAppearEvent<SensorSettings>) {
-		await handleWillAppear(ev, this.buttons, this.registryData);
+		const rendered = handleWillAppear(ev, this.buttons, this.registryData);
 		this.selections.changed(ev.action.id);
+		await rendered;
 	}
   }

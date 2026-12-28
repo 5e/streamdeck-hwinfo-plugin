@@ -1,38 +1,27 @@
-import { WillAppearEvent } from "@elgato/streamdeck";
-import { Buttons, SensorSettings } from "../types/types";
+import type { WillAppearEvent } from "@elgato/streamdeck";
+import type { Buttons, SensorSettings, SensorState } from "../types/types";
 
 export function updateScreen(
-  ev: WillAppearEvent<SensorSettings>,
+  ev: Pick<WillAppearEvent<SensorSettings>, "action">,
   buttons: Buttons
 ) {
-  const settings = buttons[ev.action.id]["settings"];
-  const sensorValue = getSensorValue(settings, buttons[ev.action.id]);
-
-  if (settings.graphType !== "Gauge") {
-    ev.action.setImage(
-      buttons[ev.action.id]["graph"].generateSvg(
-        settings,
-		sensorValue
-      )
-    );
-  } else {
-    ev.action.setImage(
-      buttons[ev.action.id]["graph"].generateArcSvg(
-        settings,
-        sensorValue
-      )
-    );
-  }
+  const button = buttons[ev.action.id];
+  const sensor = button.sensors[button.activeIndex];
+  const { settings, graph } = sensor;
+  const value = getSensorValue(settings, sensor);
+  return ev.action.setImage(settings.graphType === "Gauge"
+    ? graph.generateArcSvg(settings, value)
+    : graph.generateSvg(settings, value));
 }
 
-function getSensorValue(settings: SensorSettings, button: any): string {
+function getSensorValue(settings: SensorSettings, sensor: SensorState): string {
   if (settings["customSuffix"] == "" || settings["customSuffix"] == "<default>") {
     // If user hasn't put anything in the field, show default suffix
     // <default> is legacy compatibility
-    return button["lastSensorValue"] ?? "ERROR";
+    return sensor["lastSensorValue"] ?? "ERROR";
   } else {
     // Check if customSuffix is only whitespace, if it is, don't add anything, user might want to remove the suffix.
-    const sensorValueChecked = button["rawSensorValue"] ?? "ERROR";
+    const sensorValueChecked = sensor["rawSensorValue"] ?? "ERROR";
 
     if (sensorValueChecked == "ERROR") {
       return "ERROR";
