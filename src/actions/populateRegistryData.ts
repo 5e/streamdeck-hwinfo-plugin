@@ -1,7 +1,7 @@
 import { streamDeck } from "@elgato/streamdeck";
 import { RegistryData, Buttons } from "../types/types";
 import { populateSensorData } from "./populateSensorData";
-import Registry, { RegistryItem } from "winreg";
+import Registry from "winreg";
 
 export function populateRegistryData(registryData: RegistryData, buttons: Buttons) {
   let regKey = new Registry({
@@ -9,20 +9,12 @@ export function populateRegistryData(registryData: RegistryData, buttons: Button
     key: "\\Software\\HWiNFO64\\VSB",
   });
   
-  //keep a local copy of the registry keys so the action can access it
-  let arrayOfKeys: RegistryItem[] = [];
+  // Count each completed snapshot once. Never re-sample a stale registry value.
   regKey.values(function (err, items) {
     if (err) {
       streamDeck.logger.error(err.toString());
-    } else {
-      for (var i = 0; i < items.length; i++) {
-        arrayOfKeys.push(items[i]);
-      }
     }
-
-    Object.assign(registryData.items, arrayOfKeys);
-  });  
-
-  //populate the sensor data
-  populateSensorData(buttons, registryData);
+    registryData.items = err ? [] : items;
+    populateSensorData(buttons, registryData);
+  });
 }

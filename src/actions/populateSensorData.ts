@@ -1,63 +1,85 @@
-import streamDeck, { WillAppearEvent } from "@elgato/streamdeck";
-import { Buttons, RegistryData, SensorSettings } from "../types/types";
+import streamDeck from "@elgato/streamdeck";
+import { historySize } from "../types/graph";
+import type { SensorState, Buttons, RegistryData, SensorSnapshot } from "../types/types";
 
-export async function populateSensorData(
-  buttons: Buttons,
-  registryData: RegistryData
-) {
-  for (const buttonId in buttons) {
-    const settings = buttons[buttonId]["settings"];
-    if (!settings["registryName"] || !registryData.items) {
-      continue;
-    }
+export function populateSensorData(buttons: Buttons, registryData: RegistryData) {
+  // Keep the full registry list for the inspector, but index only selected readings.
+  const labels = new Map<string, string>();
+  const values = new Map<string, string | undefined>();
+  for (const { name, value } of registryData.items) {
+    if (!name.startsWith("Label") || !registryData.selectedNames.has(value)) continue;
+    const index = name.match(/\d+$/)?.[0];
+    if (!index) continue;
+    labels.set(index, value);
+    values.set("Value" + index, undefined);
+    values.set("ValueRaw" + index, undefined);
+  }
+  for (const { name, value } of registryData.items) {
+    if (values.has(name)) values.set(name, value);
+  }
+  const snapshot: SensorSnapshot = new Map();
+  for (const [index, label] of labels) {
+    if (snapshot.has(label)) continue;
+    const value = values.get("Value" + index);
+    const raw = values.get("ValueRaw" + index);
+    if (value !== undefined && raw !== undefined) snapshot.set(label, { value, raw });
+  }
 
-    const registryName = settings["registryName"];
-    const numberOfDecimalPlaces = parseFloat(settings["numberOfDecimalPlaces"]) || 0;
-    const graphMinValue = parseFloat(settings["graphMinValue"]);
-    const graphMaxValue = parseFloat(settings["graphMaxValue"]);
-
-    let found = false;
-
-    for (const element of registryData.items) {
-      if (element["value"] !== registryName) continue;
-
-      const sensorName = element["name"];
-      const index = sensorName.match(/\d+$/)?.[0];
-      if (!index) continue;
-
-      const registrySensorValueName = `Value${index}`;
-      const registrySensorRawValueName = `ValueRaw${index}`;
-
-      const sensorValue = registryData.items.find(item => item.name === registrySensorValueName)?.value;
-      const rawSensorValue = registryData.items.find(item => item.name === registrySensorRawValueName)?.value;
-
-      if (sensorValue === undefined || rawSensorValue === undefined) continue;
-
-      found = true;
-
-      const formattedRawSensorValue = formatRawSensorValue(rawSensorValue, numberOfDecimalPlaces);
-      const sensorValueUnit = extractSensorValueUnit(sensorValue);
-      const formattedSensorValue = `${formattedRawSensorValue}${sensorValueUnit}`.replace("�", "°");
-
-      const booleanRawSensorValue = convertLocalisedStringToBool(rawSensorValue);
-      const normalizedRawSensorValue = booleanRawSensorValue === false ? "0" : booleanRawSensorValue === true ? "100" : rawSensorValue;
-
-      buttons[buttonId]["lastSensorValue"] = formattedSensorValue;
-      buttons[buttonId]["rawSensorValue"] = formattedRawSensorValue;
-      buttons[buttonId]["graph"].addSensorValue(
-        parseFloat(normalizedRawSensorValue),
-        graphMinValue,
-        graphMaxValue
-      );
-      
-      //We have the data, break out of it
-      break;
-    }
-
-    if (!found) {
-      buttons[buttonId]["lastSensorValue"] = undefined;
+  registryData.history.push(snapshot);
+  if (registryData.history.length > historySize) registryData.history.shift();
+  const inspected = streamDeck.ui.action;
+  for (const [id, button] of Object.entries(buttons)) {
+    for (const sensor of button.sensors) {
+      const previous = sensor.isBoolean;
+      applySnapshot(sensor, snapshot);
+      if (id === inspected?.id && previous !== sensor.isBoolean) void sendSensorType(sensor);
     }
   }
+}
+
+export function sendSensorType(sensor: SensorState) {
+  if (sensor.isBoolean === undefined) return;
+  return streamDeck.ui.sendToPropertyInspector({
+    event: "sensorType", name: sensor.settings.registryName, isBoolean: sensor.isBoolean,
+  });
+}
+
+export function applySnapshot(sensor: SensorState, snapshot: SensorSnapshot) {
+  const { settings, graph } = sensor;
+  const sample = snapshot.get(settings.registryName);
+  if (!settings.registryName || !sample) {
+    sensor.booleanValue = undefined;
+    sensor.numericValue = undefined;
+    sensor.lastSensorValue = undefined;
+    sensor.rawSensorValue = undefined;
+    return;
+  }
+
+  const { value: sensorValue, raw: rawSensorValue } = sample;
+  const numberOfDecimalPlaces = parseFloat(settings.numberOfDecimalPlaces) || 0;
+  const graphMinValue = parseFloat(settings.graphMinValue);
+  const graphMaxValue = parseFloat(settings.graphMaxValue);
+
+  const formattedRawSensorValue = formatRawSensorValue(rawSensorValue, numberOfDecimalPlaces);
+  const sensorValueUnit = extractSensorValueUnit(sensorValue);
+  const formattedSensorValue = `${formattedRawSensorValue}${sensorValueUnit}`.replace("�", "°");
+
+  const booleanRawSensorValue = convertLocalisedStringToBool(rawSensorValue);
+  const numeric = rawSensorValue.trim() ? Number(rawSensorValue.replace(",", ".")) : NaN;
+  const reading = booleanRawSensorValue === null ? numeric : booleanRawSensorValue ? 100 : 0;
+  // Keep the last known type across missing samples, but never reuse a stale state.
+  sensor.booleanValue = booleanRawSensorValue ?? undefined;
+  if (booleanRawSensorValue !== null || Number.isFinite(numeric)) {
+    sensor.isBoolean = booleanRawSensorValue !== null;
+  }
+  sensor.numericValue = numeric;
+  if (Number.isFinite(numeric)) {
+    graph.stats.record(numeric, sensorValueUnit.replace("�", "°"));
+  }
+
+  sensor.lastSensorValue = formattedSensorValue;
+  sensor.rawSensorValue = formattedRawSensorValue;
+  graph.addSensorValue(reading, graphMinValue, graphMaxValue);
 }
 
 function formatRawSensorValue(rawSensorValue: string, numberOfDecimalPlaces: number): string {
