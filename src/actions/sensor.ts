@@ -72,10 +72,16 @@ import {
 	override onWillDisappear(
 		ev: WillDisappearEvent<SensorSettings>
 	): void | Promise<void> {
-		//ensures a queue of actions doesn't build up else after you switch screens these will all be executed at once
-		clearInterval(this.buttons[ev.action.id]["graphInterval"]);
-		this.buttons[ev.action.id]["graphInterval"] = undefined;
-		this.buttons[ev.action.id].pressedAt = undefined;
+		const button = this.buttons[ev.action.id];
+		if (!button) return;
+
+		clearInterval(button.graphInterval);
+		button.graphInterval = undefined;
+		button.pressedAt = undefined;
+
+		if (!button.sensors.some(sensor => sensor.settings.registryName)) {
+			delete this.buttons[ev.action.id];
+		}
 	}
   
 	override onDidReceiveSettings(
