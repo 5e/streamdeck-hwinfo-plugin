@@ -1,6 +1,23 @@
 import { Graph } from "./graph";
 
+export const thresholdTargets = [
+	"sensorColor", "titleColor", "backgroundColor", "graphColor", "graphHighlightColor",
+	"titleOutlineColor", "sensorOutlineColor", "gaugePeakColor",
+] as const;
+export type ThresholdTarget = typeof thresholdTargets[number];
+export type ThresholdColors = Partial<Record<ThresholdTarget, string>>;
+export type Threshold = {
+	value: string;
+	colors?: ThresholdColors;
+	color?: string; // Earlier rules used one colour and a shared target list.
+};
+
 export type SensorSettings = {
+	booleanMode?: string;
+	booleanColors?: { yes: ThresholdColors; no: ThresholdColors };
+	thresholdMode?: string;
+	thresholdTargets?: ThresholdTarget[];
+	thresholds?: Threshold[];
 	additionalSensors?: Record<string, SensorSettings>;
 	registryName: string;
 	title: string;
@@ -47,6 +64,9 @@ export type SensorSettings = {
 };
 
 export type SensorState = {
+	numericValue?: number;
+	booleanValue?: boolean;
+	isBoolean?: boolean;
 	id: string;
 	graph: Graph;
 	lastSensorValue: string | undefined;

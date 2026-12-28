@@ -12,6 +12,7 @@ import {
   import { onPopulateSensorList, handleDidReceiveSettings, handleWillAppear, onPopulateFontList } from "./sensorEvents";
   import { SensorSettings, Buttons, RegistryData } from "../types/types";
   import { SensorSelections } from "./sensorSelections";
+  import { sendSensorType } from "./populateSensorData";
   import { updateScreen } from "./updateScreen";
   import { selectedRows } from "../types/statistics";
 
@@ -30,7 +31,10 @@ import {
 		const payload = ev.payload as { [key: string]: any };
 		const event = payload?.event ?? 'defaultEvent';
 
-		if (event === "previewSensor") {
+		if (event === "getSensorType") {
+			const sensor = this.buttons[ev.action.id]?.sensors.find(s => s.settings.registryName === payload.name);
+			if (sensor) await sendSensorType(sensor);
+		} else if (event === "previewSensor") {
 			const button = this.buttons[ev.action.id];
 			const index = button?.sensors.findIndex(sensor => sensor.id === payload.id);
 			if (button && index >= 0) {

@@ -1,3 +1,4 @@
+import streamDeck from "@elgato/streamdeck";
 import { historySize } from "../types/graph";
 import type { SensorState, Buttons, RegistryData, SensorSnapshot } from "../types/types";
 
@@ -26,15 +27,29 @@ export function populateSensorData(buttons: Buttons, registryData: RegistryData)
 
   registryData.history.push(snapshot);
   if (registryData.history.length > historySize) registryData.history.shift();
-  for (const button of Object.values(buttons)) {
-    for (const sensor of button.sensors) applySnapshot(sensor, snapshot);
+  const inspected = streamDeck.ui.action;
+  for (const [id, button] of Object.entries(buttons)) {
+    for (const sensor of button.sensors) {
+      const previous = sensor.isBoolean;
+      applySnapshot(sensor, snapshot);
+      if (id === inspected?.id && previous !== sensor.isBoolean) void sendSensorType(sensor);
+    }
   }
+}
+
+export function sendSensorType(sensor: SensorState) {
+  if (sensor.isBoolean === undefined) return;
+  return streamDeck.ui.sendToPropertyInspector({
+    event: "sensorType", name: sensor.settings.registryName, isBoolean: sensor.isBoolean,
+  });
 }
 
 export function applySnapshot(sensor: SensorState, snapshot: SensorSnapshot) {
   const { settings, graph } = sensor;
   const sample = snapshot.get(settings.registryName);
   if (!settings.registryName || !sample) {
+    sensor.booleanValue = undefined;
+    sensor.numericValue = undefined;
     sensor.lastSensorValue = undefined;
     sensor.rawSensorValue = undefined;
     return;
@@ -52,6 +67,12 @@ export function applySnapshot(sensor: SensorState, snapshot: SensorSnapshot) {
   const booleanRawSensorValue = convertLocalisedStringToBool(rawSensorValue);
   const numeric = rawSensorValue.trim() ? Number(rawSensorValue.replace(",", ".")) : NaN;
   const reading = booleanRawSensorValue === null ? numeric : booleanRawSensorValue ? 100 : 0;
+  // Keep the last known type across missing samples, but never reuse a stale state.
+  sensor.booleanValue = booleanRawSensorValue ?? undefined;
+  if (booleanRawSensorValue !== null || Number.isFinite(numeric)) {
+    sensor.isBoolean = booleanRawSensorValue !== null;
+  }
+  sensor.numericValue = numeric;
   if (Number.isFinite(numeric)) {
     graph.stats.record(numeric, sensorValueUnit.replace("�", "°"));
   }

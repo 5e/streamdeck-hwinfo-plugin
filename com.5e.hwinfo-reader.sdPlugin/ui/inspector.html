@@ -22,7 +22,7 @@
         .tab-button {
             color: #969696;
             user-select: none;
-            padding: 5px 7px;
+            padding: 5px 6px;
             font-family: "Franklin Gothic Medium";
             cursor: pointer;
             background-color: #424242;
@@ -59,7 +59,19 @@
             fill: none; stroke: currentColor; stroke-width: 2;
             stroke-linecap: round; stroke-linejoin: round;
         }
-        #removeSensor svg { color: #ff6666; }
+        #thresholdRules { container-type: inline-size; }
+        .threshold-rule { max-width: calc(100cqw - 95px); margin: 0; }
+        #thresholdRules details { margin-bottom: 8px; color: #d8d8d8; font: 9pt "Segoe UI", sans-serif; }
+        #thresholdRules summary { background: #3d3d3d; padding: 7px; cursor: pointer; }
+        #thresholdRules summary:hover { background: #464646; }
+        #thresholdRules details[open] summary { margin-bottom: 8px; }
+        .swatches { float: right; display: flex; gap: 4px; }
+        .swatches span { width: 13px; height: 13px; border: 1px solid #777; border-radius: 2px; }
+        .threshold-target { display: flex; gap: 6px; align-items: center; padding: 2px 6px; }
+        .threshold-target sdpi-checkbox { flex: 1; }
+        .threshold-target sdpi-color { width: 66px; }
+        .threshold-target sdpi-color[disabled] { opacity: .35; }
+        #removeSensor svg, .threshold-rule svg { color: #ff6666; }
         .hint { margin: 0 0 10px; color: #aaa; font: 12px sans-serif; }
     </style>
 </head>
@@ -84,6 +96,7 @@
 		<div class="tab-button" data-tab="styling">Styling</div>
         <div class="tab-button" data-tab="appearance">Colors</div>
         <div class="tab-button" data-tab="statistics">Stats</div>
+        <div class="tab-button" data-tab="thresholds">Thresholds</div>
     </div>
 
     <div class="tab active" id="general">
@@ -308,6 +321,49 @@
         </div>
     </div>
 
+    <div class="tab" id="thresholds">
+        <sdpi-item label="Change color">
+            <sdpi-select data-setting="thresholdMode" default="off">
+                <option value="off">Off</option>
+                <option value="above">At or above</option>
+                <option value="below">At or below</option>
+            </sdpi-select>
+        </sdpi-item>
+        <sdpi-item label="Change color" style="display: none">
+            <sdpi-select data-setting="booleanMode" default="off">
+                <option value="off">Off</option>
+                <option value="on">On</option>
+            </sdpi-select>
+        </sdpi-item>
+        <div id="thresholdOptions" hidden>
+            <div id="thresholdRules"></div>
+            <sdpi-item>
+                <sdpi-button id="addThreshold">+ Add threshold</sdpi-button>
+            </sdpi-item>
+        </div>
+        <template id="thresholdRule">
+            <details>
+                <summary><span class="swatches"></span><span class="rule-label"></span></summary>
+                <sdpi-item label="Value">
+                    <div class="cycle threshold-rule">
+                        <input type="number" step="any" placeholder="Value" aria-label="Threshold value">
+                        <sdpi-button title="Remove threshold">
+                            <svg viewBox="0 0 24 24" role="img" aria-label="Remove threshold">
+                                <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>
+                            </svg>
+                        </sdpi-button>
+                    </div>
+                </sdpi-item>
+            </details>
+        </template>
+        <template id="thresholdTarget">
+            <div class="threshold-target">
+                <sdpi-checkbox></sdpi-checkbox>
+                <sdpi-color></sdpi-color>
+            </div>
+        </template>
+    </div>
+
     <script>
         document.querySelectorAll('.tab-button').forEach(button => {
             button.addEventListener('click', () => {
@@ -345,8 +401,6 @@
             document.getElementById("peakColor").style.display = peak.value === "on" ? "" : "none";
             show("Sensor Position", graph && !extra.length);
             show("Title Position", graph && !extra.length);
-            show("Graph", type === "Gauge" || (graph && fill.value !== "None"));
-            show("Graph Highlight", graph);
         }
         display.addEventListener("valuechange", updateVisibility);
         fill.addEventListener("valuechange", updateVisibility);

@@ -112,6 +112,11 @@ export function handleWillAppear(
 
 export function mapSettings(settings: SensorSettings) {
   return {
+    booleanMode: settings.booleanMode ?? "off",
+    booleanColors: settings.booleanColors,
+    thresholdMode: settings.thresholdMode ?? "off",
+    thresholdTargets: settings.thresholdTargets,
+    thresholds: settings.thresholds,
     registryName: defaultIfEmpty(settings.registryName, ""),
     title: defaultIfEmpty(settings.title, ""),
     backgroundColor: defaultIfEmpty(settings.backgroundColor, "#000000"),
