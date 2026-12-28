@@ -1,7 +1,7 @@
 import { GraphHistoryEntry, SensorSettings } from "./types";
 import { Statistics, renderRows } from "./statistics";
 
-const historySize = 73;
+export const historySize = 73;
 
 export class Graph {
   readonly stats = new Statistics();

@@ -5,7 +5,7 @@ import streamDeck, {
 } from "@elgato/streamdeck";
 import { SensorSettings, Button, Buttons, RegistryData } from "../types/types";
 import { Graph } from "../types/graph";
-import { populateRegistryData } from "./populateRegistryData";
+import { applySnapshot } from "./populateSensorData";
 import { updateScreen } from "./updateScreen";
 import { getFonts2, IFontInfo } from 'font-list';
 
@@ -81,12 +81,6 @@ export async function handleWillAppear(
   buttons: Buttons,
   registryData: RegistryData
 ) {
-  if (registryData.poller == undefined) {
-    registryData.poller = setInterval(() => {
-      populateRegistryData(registryData, buttons);
-    }, 1000);
-  }
-
   if (!buttons[ev.action.id]) {
     buttons[ev.action.id] = {
       graph: new Graph(),
@@ -97,6 +91,10 @@ export async function handleWillAppear(
       }, 1000),
       settings: mapSettings(ev.payload.settings),
     };
+    // Existing buttons keep sampling while hidden. Replay only on first appearance.
+    for (const snapshot of registryData.history) {
+      applySnapshot(buttons[ev.action.id], snapshot);
+    }
   } else {
     applySettings(buttons[ev.action.id], ev.payload.settings);
     if (buttons[ev.action.id]["graphInterval"] == undefined) {

@@ -1,68 +1,62 @@
-import { Buttons, RegistryData } from "../types/types";
+import { historySize } from "../types/graph";
+import type { Button, Buttons, RegistryData, SensorSnapshot } from "../types/types";
 
-export function populateSensorData(
-  buttons: Buttons,
-  registryData: RegistryData
-) {
-  for (const buttonId in buttons) {
-    const settings = buttons[buttonId]["settings"];
-    if (!settings["registryName"] || !registryData.items) {
-      continue;
-    }
-
-    const registryName = settings["registryName"];
-    const numberOfDecimalPlaces = parseFloat(settings["numberOfDecimalPlaces"]) || 0;
-    const graphMinValue = parseFloat(settings["graphMinValue"]);
-    const graphMaxValue = parseFloat(settings["graphMaxValue"]);
-
-    let found = false;
-
-    for (const element of registryData.items) {
-      if (!element.name.startsWith("Label") || element.value !== registryName) continue;
-
-      const sensorName = element["name"];
-      const index = sensorName.match(/\d+$/)?.[0];
-      if (!index) continue;
-
-      const registrySensorValueName = `Value${index}`;
-      const registrySensorRawValueName = `ValueRaw${index}`;
-
-      const sensorValue = registryData.items.find(item => item.name === registrySensorValueName)?.value;
-      const rawSensorValue = registryData.items.find(item => item.name === registrySensorRawValueName)?.value;
-
-      if (sensorValue === undefined || rawSensorValue === undefined) continue;
-
-      found = true;
-
-      const formattedRawSensorValue = formatRawSensorValue(rawSensorValue, numberOfDecimalPlaces);
-      const sensorValueUnit = extractSensorValueUnit(sensorValue);
-      const formattedSensorValue = `${formattedRawSensorValue}${sensorValueUnit}`.replace("�", "°");
-
-      const booleanRawSensorValue = convertLocalisedStringToBool(rawSensorValue);
-      const numeric = rawSensorValue.trim() ? Number(rawSensorValue.replace(",", ".")) : NaN;
-      const reading = booleanRawSensorValue === null ? numeric : booleanRawSensorValue ? 100 : 0;
-      const graph = buttons[buttonId].graph;
-      if (Number.isFinite(numeric)) {
-        graph.stats.record(numeric, sensorValueUnit.replace("�", "°"));
-      }
-
-      buttons[buttonId]["lastSensorValue"] = formattedSensorValue;
-      buttons[buttonId]["rawSensorValue"] = formattedRawSensorValue;
-      graph.addSensorValue(
-        reading,
-        graphMinValue,
-        graphMaxValue
-      );
-      
-      //We have the data, break out of it
-      break;
-    }
-
-    if (!found) {
-      buttons[buttonId]["lastSensorValue"] = undefined;
-      buttons[buttonId]["rawSensorValue"] = undefined;
-    }
+export function populateSensorData(buttons: Buttons, registryData: RegistryData) {
+  // Keep the full registry list for the inspector, but index only selected readings.
+  const labels = new Map<string, string>();
+  const values = new Map<string, string | undefined>();
+  for (const { name, value } of registryData.items) {
+    if (!name.startsWith("Label") || !registryData.selectedNames.has(value)) continue;
+    const index = name.match(/\d+$/)?.[0];
+    if (!index) continue;
+    labels.set(index, value);
+    values.set("Value" + index, undefined);
+    values.set("ValueRaw" + index, undefined);
   }
+  for (const { name, value } of registryData.items) {
+    if (values.has(name)) values.set(name, value);
+  }
+  const snapshot: SensorSnapshot = new Map();
+  for (const [index, label] of labels) {
+    if (snapshot.has(label)) continue;
+    const value = values.get("Value" + index);
+    const raw = values.get("ValueRaw" + index);
+    if (value !== undefined && raw !== undefined) snapshot.set(label, { value, raw });
+  }
+
+  registryData.history.push(snapshot);
+  if (registryData.history.length > historySize) registryData.history.shift();
+  for (const button of Object.values(buttons)) applySnapshot(button, snapshot);
+}
+
+export function applySnapshot(button: Button, snapshot: SensorSnapshot) {
+  const { settings, graph } = button;
+  const sample = snapshot.get(settings.registryName);
+  if (!settings.registryName || !sample) {
+    button.lastSensorValue = undefined;
+    button.rawSensorValue = undefined;
+    return;
+  }
+
+  const { value: sensorValue, raw: rawSensorValue } = sample;
+  const numberOfDecimalPlaces = parseFloat(settings.numberOfDecimalPlaces) || 0;
+  const graphMinValue = parseFloat(settings.graphMinValue);
+  const graphMaxValue = parseFloat(settings.graphMaxValue);
+
+  const formattedRawSensorValue = formatRawSensorValue(rawSensorValue, numberOfDecimalPlaces);
+  const sensorValueUnit = extractSensorValueUnit(sensorValue);
+  const formattedSensorValue = `${formattedRawSensorValue}${sensorValueUnit}`.replace("�", "°");
+
+  const booleanRawSensorValue = convertLocalisedStringToBool(rawSensorValue);
+  const numeric = rawSensorValue.trim() ? Number(rawSensorValue.replace(",", ".")) : NaN;
+  const reading = booleanRawSensorValue === null ? numeric : booleanRawSensorValue ? 100 : 0;
+  if (Number.isFinite(numeric)) {
+    graph.stats.record(numeric, sensorValueUnit.replace("�", "°"));
+  }
+
+  button["lastSensorValue"] = formattedSensorValue;
+  button["rawSensorValue"] = formattedRawSensorValue;
+  graph.addSensorValue(reading, graphMinValue, graphMaxValue);
 }
 
 function formatRawSensorValue(rawSensorValue: string, numberOfDecimalPlaces: number): string {

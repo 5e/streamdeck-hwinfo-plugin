@@ -60,9 +60,12 @@ export type RegistryItem = {
 	value: string;
 };
 
+export type SensorSnapshot = Map<string, { value: string; raw: string }>;
+
 export type RegistryData = {
 	items: RegistryItem[];
-	poller: NodeJS.Timeout | undefined;
+	history: SensorSnapshot[];
+	selectedNames: Set<string>;
 }
 
 export type GraphHistoryEntry = {

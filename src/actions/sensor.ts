@@ -13,15 +13,19 @@ import {
   import { JsonValue } from "@elgato/utils";
   import { onPopulateSensorList, handleDidReceiveSettings, handleWillAppear, onPopulateFontList } from "./sensorEvents";
   import { SensorSettings, Buttons, RegistryData } from "../types/types";
+  import { SensorSelections } from "./sensorSelections";
   import { selectedRows } from "../types/statistics";
 
   @action({ UUID: "com.5e.hwinfo-reader.sensor" })
   export class Sensor extends SingletonAction<SensorSettings> {
 	buttons: Buttons = {};
 	registryData: RegistryData = {
-		poller: undefined,
+		history: [],
+		selectedNames: new Set(),
 		items: []
 	};
+
+	readonly selections = new SensorSelections(this.buttons, this.registryData);
 
 	override async onSendToPlugin(ev: SendToPluginEvent<JsonValue, SensorSettings>) {
 		const payload = ev.payload as { [key: string]: any };
@@ -66,9 +70,11 @@ import {
 	  ev: DidReceiveSettingsEvent<SensorSettings>
 	): void | Promise<void> {
 	  handleDidReceiveSettings(ev, this.buttons);
+	  this.selections.changed(ev.action.id);
 	}
   
 	override async onWillAppear(ev: WillAppearEvent<SensorSettings>) {
 		await handleWillAppear(ev, this.buttons, this.registryData);
+		this.selections.changed(ev.action.id);
 	}
   }
