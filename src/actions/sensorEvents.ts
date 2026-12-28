@@ -130,6 +130,7 @@ export function mapSettings(settings: SensorSettings) {
     statRow2: defaultIfEmpty(settings.statRow2, "off"),
     statRow3: defaultIfEmpty(settings.statRow3, "off"),
     statRow4: defaultIfEmpty(settings.statRow4, "off"),
+    statGap: defaultIfEmpty(settings.statGap, ""),
     statLabels: defaultIfEmpty(settings.statLabels, "on"),
     minColor: defaultIfEmpty(settings.minColor, "#70CFFF"),
     maxColor: defaultIfEmpty(settings.maxColor, "#FF9966"),

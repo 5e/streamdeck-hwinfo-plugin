@@ -36,10 +36,19 @@
 		.divider {
 			height: 1px; background-color: #565656; margin: 10px 0;
 		}
+        /* Inherit the same theme variables as sdpi-textfield from sdpi-item. */
         input[type="number"] {
-            width: 76px; box-sizing: border-box; padding: 6px;
-            background: #424242; color: #ddd; border: 0; border-radius: 3px;
-            font: 13px sans-serif;
+            box-sizing: border-box;
+            width: 100%;
+            min-width: 0;
+            padding: calc(var(--spacer) + 3px) var(--spacer);
+            border: none;
+            border-radius: 0;
+            outline: 0;
+            background-color: var(--input-bg-color);
+            color: var(--input-font-color);
+            font-family: var(--font-family);
+            font-size: var(--font-size);
         }
         input[type="number"]:invalid { outline: 1px solid #ff6666; }
         .cycle { display: flex; gap: 5px; margin-bottom: 6px; }
@@ -96,14 +105,7 @@
         </sdpi-item>
 
 		<sdpi-item label="Number of Decimal Places">
-			<sdpi-range
-				data-setting="numberOfDecimalPlaces"
-				min="0"
-				max="10"
-				default="0"
-				step="1"
-				showlabels>
-			</sdpi-range>
+			<input type="number" data-setting="numberOfDecimalPlaces" min="0" max="10" value="0" step="1" required>
 		</sdpi-item>
     </div>
 
@@ -124,7 +126,7 @@
                 </sdpi-select>
             </sdpi-item>
             <sdpi-item label="Fill Opacity (%)" id="fillOpacity">
-                <sdpi-range data-setting="graphFillOpacity" min="0" max="100" step="1" default="100" showlabels></sdpi-range>
+                <input type="number" data-setting="graphFillOpacity" min="0" max="100" step="1" value="100" required>
             </sdpi-item>
             <sdpi-item label="Graph History">
                 <sdpi-select data-setting="graphHistorySeconds" default="72">
@@ -156,25 +158,11 @@
 		</sdpi-item>
 
 		<sdpi-item label="Title Position">
-			<sdpi-range
-				data-setting="titleAlignment"
-				min="0"
-				max="144"
-				default="26"
-				step="1"
-				showlabels>
-			</sdpi-range>
+			<input type="number" data-setting="titleAlignment" min="0" max="144" value="26" step="1" required>
 		</sdpi-item>
 
 		<sdpi-item label="Title Outline Width">
-			<sdpi-range
-				data-setting="titleOutlineWidth"
-				min="0"
-				max="10"
-				default="0"
-				step="1"
-				showlabels>
-			</sdpi-range>
+			<input type="number" data-setting="titleOutlineWidth" min="0" max="10" value="0" step="1" required>
 		</sdpi-item>
 
 		<div class="divider"></div>
@@ -184,25 +172,11 @@
 		</sdpi-item>
 
 		<sdpi-item label="Sensor Position">
-			<sdpi-range
-				data-setting="sensorAlignment"
-				min="0"
-				max="144"
-				default="135"
-				step="1"
-				showlabels>
-			</sdpi-range>
+			<input type="number" data-setting="sensorAlignment" min="0" max="144" value="135" step="1" required>
 		</sdpi-item>
 
 		<sdpi-item label="Sensor Outline Width">
-			<sdpi-range
-				data-setting="sensorOutlineWidth"
-				min="0"
-				max="10"
-				default="0"
-				step="1"
-				showlabels>
-			</sdpi-range>
+			<input type="number" data-setting="sensorOutlineWidth" min="0" max="10" value="0" step="1" required>
 		</sdpi-item>
     </div>
 
@@ -275,6 +249,9 @@
                 <option value="max">Maximum</option>
                 <option value="avg">Average</option>
             </sdpi-select>
+        </sdpi-item>
+        <sdpi-item label="Row gap" id="statGap">
+            <input type="number" data-setting="statGap" min="-12" max="12" step="1" placeholder="Auto">
         </sdpi-item>
         <sdpi-item label="Stat Labels" id="statLabels">
             <sdpi-select data-setting="statLabels" default="on">
@@ -357,6 +334,8 @@
                 document.querySelector(`sdpi-item[label="${label}"]`).style.display = visible ? "" : "none";
             }
             const selected = rows.map(row => row.value);
+            const rowCount = new Set(selected.filter(key => key && key !== "off")).size;
+            document.getElementById("statGap").style.display = rowCount > 1 ? "" : "none";
             const extra = ["min", "max", "avg"].filter(key => selected.includes(key));
             for (const key of ["min", "max", "avg"]) {
                 document.getElementById(key + "Style").hidden = !extra.includes(key);

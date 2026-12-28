@@ -20,6 +20,7 @@ export type SensorSettings = {
 	statRow2: string;
 	statRow3: string;
 	statRow4: string;
+	statGap: string;
 	statLabels: string;
 	minColor: string;
 	maxColor: string;

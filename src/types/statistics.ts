@@ -70,9 +70,15 @@ export function renderRows(s: SensorSettings, stats: Statistics, current: string
     };
   });
   const total = entries.reduce((sum, row) => sum + row.size, 0);
-  const scale = Math.min(1, (height - 3 * (entries.length - 1)) / (total * 1.1));
-  const gap = entries.length === 1 ? 0 : Math.min(8, (height - total * scale * 1.1) / (entries.length - 1));
-  let y = top + (height - total * scale * 1.1 - gap * (entries.length - 1)) / 2;
+  const spaces = entries.length - 1;
+  // A blank field preserves the original automatic spacing on existing keys.
+  const gapValue = s.statGap ? Number(s.statGap) : NaN;
+  const requested = Number.isInteger(gapValue) && Math.abs(gapValue) <= 12 ? gapValue : undefined;
+  // Negative gaps bring rows closer without increasing the auto-fitted font sizes.
+  const scale = Math.min(1, (height - Math.max(0, requested ?? 3) * spaces) / (total * 1.1));
+  const spare = height - total * scale * 1.1;
+  const gap = requested ?? (spaces ? Math.min(8, spare / spaces) : 0);
+  let y = top + (spare - gap * spaces) / 2;
 
   function text(value: string, font: string, size: number, center: number, color: string, width: number, title = false) {
     const fitted = Math.min(size, width / Math.max(1, value.length * 0.58));
