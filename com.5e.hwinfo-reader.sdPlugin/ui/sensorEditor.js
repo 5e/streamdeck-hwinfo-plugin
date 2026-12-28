@@ -52,8 +52,18 @@
     }
 
     for (const field of fields) {
-        field.addEventListener("valuechange", () => {
-            if (loading) return;
+        const numeric = field.matches('input[type="number"]');
+        if (numeric) {
+            field.setAttribute("aria-label", field.closest("sdpi-item").getAttribute("label"));
+            field.title = field.min + " to " + field.max + " (step " + field.step + ")";
+            field.addEventListener("blur", () => {
+                if (!field.validity.valid) {
+                    field.value = profile(editing)[field.dataset.setting] ?? field.defaultValue;
+                }
+            });
+        }
+        field.addEventListener(numeric ? "input" : "valuechange", () => {
+            if (loading || (numeric && !field.validity.valid)) return;
             const name = field.dataset.setting;
             profile(editing)[name] = field.value;
             if (name === "registryName") listSensors();

@@ -36,6 +36,12 @@
 		.divider {
 			height: 1px; background-color: #565656; margin: 10px 0;
 		}
+        input[type="number"] {
+            width: 76px; box-sizing: border-box; padding: 6px;
+            background: #424242; color: #ddd; border: 0; border-radius: 3px;
+            font: 13px sans-serif;
+        }
+        input[type="number"]:invalid { outline: 1px solid #ff6666; }
         .cycle { display: flex; gap: 5px; margin-bottom: 6px; }
         .cycle sdpi-select { flex: 1; min-width: 0; }
         .cycle sdpi-button { flex: none; }
@@ -136,14 +142,7 @@
         </sdpi-item>
 
 		<sdpi-item label="Font Weight">
-			<sdpi-range
-				data-setting="fontWeight"
-				min="100"
-				max="900"
-				step="100"
-				default="400"
-				showlabels>
-			</sdpi-range>
+			<input type="number" data-setting="fontWeight" min="100" max="900" step="100" value="400" required>
 		</sdpi-item>
 
 		<div class="divider"></div>
@@ -153,14 +152,7 @@
         </sdpi-item>
 
 		<sdpi-item label="Title Font Size">
-			<sdpi-range
-				data-setting="titleFontSize"
-				min="20"
-				max="100"
-				default="26"
-				step="1"
-				showlabels>
-			</sdpi-range>
+			<input type="number" data-setting="titleFontSize" min="20" max="100" value="26" step="1" required>
 		</sdpi-item>
 
 		<sdpi-item label="Title Position">
@@ -188,14 +180,7 @@
 		<div class="divider"></div>
 
 		<sdpi-item label="Sensor Font Size">
-			<sdpi-range
-				data-setting="sensorFontSize"
-				min="20"
-				max="100"
-				default="38"
-				step="1"
-				showlabels>
-			</sdpi-range>
+			<input type="number" data-setting="sensorFontSize" min="20" max="100" value="38" step="1" required>
 		</sdpi-item>
 
 		<sdpi-item label="Sensor Position">
@@ -314,7 +299,7 @@
                 <sdpi-color data-setting="minColor" default="#70CFFF"></sdpi-color>
             </sdpi-item>
             <sdpi-item label="Font Size">
-                <sdpi-range data-setting="minFontSize" min="12" max="60" step="1" default="24" showlabels></sdpi-range>
+                <input type="number" data-setting="minFontSize" min="12" max="60" step="1" value="24" required>
             </sdpi-item>
             <sdpi-item label="Font Family">
                 <sdpi-textfield data-setting="minFont" placeholder="Use main font"></sdpi-textfield>
@@ -326,7 +311,7 @@
                 <sdpi-color data-setting="maxColor" default="#FF9966"></sdpi-color>
             </sdpi-item>
             <sdpi-item label="Font Size">
-                <sdpi-range data-setting="maxFontSize" min="12" max="60" step="1" default="24" showlabels></sdpi-range>
+                <input type="number" data-setting="maxFontSize" min="12" max="60" step="1" value="24" required>
             </sdpi-item>
             <sdpi-item label="Font Family">
                 <sdpi-textfield data-setting="maxFont" placeholder="Use main font"></sdpi-textfield>
@@ -338,7 +323,7 @@
                 <sdpi-color data-setting="avgColor" default="#8FE5B5"></sdpi-color>
             </sdpi-item>
             <sdpi-item label="Font Size">
-                <sdpi-range data-setting="avgFontSize" min="12" max="60" step="1" default="24" showlabels></sdpi-range>
+                <input type="number" data-setting="avgFontSize" min="12" max="60" step="1" value="24" required>
             </sdpi-item>
             <sdpi-item label="Font Family">
                 <sdpi-textfield data-setting="avgFont" placeholder="Use main font"></sdpi-textfield>
